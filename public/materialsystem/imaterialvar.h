@@ -78,6 +78,10 @@ public:
 	static bool SymbolMatches( char const* pName, MaterialVarSym_t symbol );
 	static void DeleteUnreferencedTextures( bool enable );
 
+	// Black Mesa November 2026 ABI: slot 0 on both x86 platforms.
+	// The remaining virtual methods follow it; GetFloatValueInternal is slot 28.
+	virtual bool GetLocalParallaxCubemapVolume( Vector &origin, Vector &mins, Vector &maxs ) const = 0;
+
 	virtual ITexture		*GetTextureValue( void ) = 0;
 
 	virtual char const *	GetName( void ) const = 0;

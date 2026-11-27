@@ -1099,13 +1099,14 @@ public:
 	virtual bool AddTextureCompositorTemplate( const char *pName, KeyValues *pTemplate, int nFlags ) = 0;
 	virtual bool VerifyTextureCompositorTemplates() = 0;
 
-#if defined( _WIN32 )
 	// Parallax-corrected cubemap volumes stored in maps/<map>.pcv.
+	// Current Windows x86 slots 151..154; Linux x86 slots 152..155.
+	// These are public on both platforms. The implementation-only local-volume
+	// getter is NOT part of this interface; do not append it here.
 	virtual void LoadParallaxCubemapVolumes( const char *pFilename ) = 0;
 	virtual void SaveParallaxCubemapVolumes( const char *pFilename ) = 0;
 	virtual void UpdateParallaxCubemapVolume( const Vector &origin, const Vector &mins, const Vector &maxs ) = 0;
 	virtual void LookupParallaxCubemapVolume( const Vector &origin, Vector &mins, Vector &maxs ) = 0;
-#endif
 };
 
 
