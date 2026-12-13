@@ -121,6 +121,7 @@ public:
 
 	virtual void				SetMaxEntities( int maxents );
 	virtual int					GetMaxEntities( );
+	virtual EntityCacheInfo_t	*GetClientNetworkableArray();
 
 
 // CBaseEntityList overrides.
@@ -156,7 +157,12 @@ public:
 	C_BaseEntity*			GetEnt( int entnum ) { return GetBaseEntity( entnum ); }
 
 	void					RecomputeHighestEntityUsed( void );
+	void					SetDormant( int entityIndex, bool bDormant );
 
+
+	// Defer networked entity removal while a frame is being rendered.
+	void QueueDeletes( bool bQueue );
+	void DeleteEntity( C_BaseEntity *pEntity );
 
 	// Use this to iterate over all the C_BaseEntities.
 	C_BaseEntity* FirstBaseEntity() const;
@@ -185,14 +191,6 @@ public:
 
 private:
 
-	// Cached info for networked entities.
-	struct EntityCacheInfo_t
-	{
-		// Cached off because GetClientNetworkable is called a *lot*
-		IClientNetworkable *m_pNetworkable;
-		unsigned short m_BaseEntitiesIndex;	// Index into m_BaseEntities (or m_BaseEntities.InvalidIndex() if none).
-	};
-
 	// Current count
 	int					m_iNumServerEnts;
 	// Max allowed
@@ -208,6 +206,10 @@ private:
 
 	// For fast iteration.
 	CUtlLinkedList<C_BaseEntity*, unsigned short> m_BaseEntities;
+
+	void CleanUpDeleteList();
+	CUtlVector<ClientEntityHandle_t> m_deleteList;
+	int m_nQueueDeletes;
 
 
 private:

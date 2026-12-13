@@ -41,6 +41,7 @@ bool PVSNotifierMap_LessFunc( IClientUnknown* const &a, IClientUnknown* const &b
 // Purpose: 
 //-----------------------------------------------------------------------------
 CClientEntityList::CClientEntityList( void ) : 
+	m_nQueueDeletes( 0 ),
 	m_PVSNotifierMap( 0, 0, PVSNotifierMap_LessFunc )
 {
 	m_iMaxUsedServerIndex = -1;
@@ -62,6 +63,10 @@ CClientEntityList::~CClientEntityList( void )
 //-----------------------------------------------------------------------------
 void CClientEntityList::Release( void )
 {
+	// Level shutdown also releases any entities still queued for this frame.
+	m_nQueueDeletes = 0;
+	m_deleteList.RemoveAll();
+
 	// Free all the entities.
 	ClientEntityHandle_t iter = FirstHandle();
 	while( iter != InvalidHandle() )
@@ -92,11 +97,68 @@ void CClientEntityList::Release( void )
 	m_iMaxUsedServerIndex = -1;
 }
 
+void CClientEntityList::QueueDeletes( bool bQueue )
+{
+	if ( bQueue )
+	{
+		++m_nQueueDeletes;
+		return;
+	}
+
+	Assert( m_nQueueDeletes > 0 );
+	if ( m_nQueueDeletes > 0 && --m_nQueueDeletes == 0 )
+		CleanUpDeleteList();
+}
+
+void CClientEntityList::DeleteEntity( C_BaseEntity *pEntity )
+{
+	if ( !pEntity || pEntity->IsMarkedForDeletion() )
+		return;
+
+	if ( !m_nQueueDeletes )
+	{
+		pEntity->Release();
+		return;
+	}
+
+	m_deleteList.AddToTail( pEntity->GetRefEHandle() );
+	pEntity->SetRemovalFlag( true );
+}
+
+void CClientEntityList::CleanUpDeleteList()
+{
+	// A previous Release can remove another queued entity. Resolve each handle
+	// at the point of use so a replacement in the same slot is left alone.
+	for ( int i = 0; i < m_deleteList.Count(); ++i )
+	{
+		C_BaseEntity *pEntity = GetBaseEntityFromHandle( m_deleteList[i] );
+		if ( pEntity )
+		{
+			pEntity->SetRemovalFlag( false );
+			pEntity->Release();
+		}
+	}
+	m_deleteList.RemoveAll();
+}
+
 IClientNetworkable* CClientEntityList::GetClientNetworkable( int entnum )
 {
 	Assert( entnum >= 0 );
 	Assert( entnum < MAX_EDICTS );
 	return m_EntityCacheInfo[entnum].m_pNetworkable;
+}
+
+
+EntityCacheInfo_t *CClientEntityList::GetClientNetworkableArray()
+{
+	return m_EntityCacheInfo;
+}
+
+void CClientEntityList::SetDormant( int entityIndex, bool bDormant )
+{
+	Assert( entityIndex >= 0 && entityIndex < MAX_EDICTS );
+	if ( entityIndex >= 0 && entityIndex < MAX_EDICTS )
+		m_EntityCacheInfo[entityIndex].m_bDormant = bDormant;
 }
 
 
@@ -322,6 +384,7 @@ void CClientEntityList::OnAddEntity( IHandleEntity *pEnt, CBaseHandle handle )
 		Assert( dynamic_cast< IClientUnknown* >( pEnt ) );
 		Assert( ((IClientUnknown*)pEnt)->GetClientNetworkable() ); // Server entities should all be networkable.
 		pCache->m_pNetworkable = ((IClientUnknown*)pEnt)->GetClientNetworkable();
+		pCache->m_bDormant = true;
 	}
 
 	IClientUnknown *pUnknown = (IClientUnknown*)pEnt;

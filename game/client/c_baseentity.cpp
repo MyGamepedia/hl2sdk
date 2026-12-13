@@ -3990,6 +3990,7 @@ void C_BaseEntity::SetDormant( bool bDormant )
 	UpdateVisibility();
 
 	ParticleProp()->OwnerSetDormantTo( bDormant );
+	cl_entitylist->SetDormant( index, bDormant );
 }
 
 //-----------------------------------------------------------------------------

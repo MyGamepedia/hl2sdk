@@ -80,7 +80,7 @@
 #include "iclientmode.h"
 #include "con_nprint.h"
 #include "inputsystem/iinputsystem.h"
-#include "appframework/IAppSystemGroup.h"
+#include "appframework/IAppSystem.h"
 #include "scenefilecache/ISceneFileCache.h"
 #include "tier2/tier2dm.h"
 #include "tier3/tier3.h"
@@ -731,7 +731,7 @@ public:
 	virtual bool IsConnectedUserInfoChangeAllowed( IConVar *pCvar );
 
 	virtual void MarkEntitiesAsTouching( IClientEntity *e1, IClientEntity *e2 );
-	virtual void BMS_Unknown80_PreloadParticleEffects();
+	virtual void ReloadClientParticleDefinitions_UNKNOWNNAME();
 	virtual void DeleteNetworkedEntity( IClientNetworkable *pNetworkable );
 
 private:
@@ -2126,6 +2126,7 @@ void OnRenderStart()
 	VPROF( "OnRenderStart" );
 	MDLCACHE_CRITICAL_SECTION();
 	MDLCACHE_COARSE_LOCK();
+	cl_entitylist->QueueDeletes( true );
 
 #ifdef PORTAL
 	g_pPortalRender->UpdatePortalPixelVisibility(); //updating this one or two lines before querying again just isn't cutting it. Update as soon as it's cheap to do so.
@@ -2243,6 +2244,8 @@ void OnRenderStart()
 
 void OnRenderEnd()
 {
+	cl_entitylist->QueueDeletes( false );
+
 	// Disallow access to bones (access is enabled in CViewRender::SetUpView).
 	C_BaseAnimating::PopBoneAccess( "CViewRender::SetUpView->OnRenderEnd" );
 
@@ -2657,9 +2660,9 @@ void CHLClient::MarkEntitiesAsTouching( IClientEntity *e1, IClientEntity *e2 )
 }
 
 //-----------------------------------------------------------------------------
-// Purpose: Black Mesa VClient018 slot 80.
+// Purpose: Reload and precache the effects listed in particles_manifest.txt.
 //-----------------------------------------------------------------------------
-void CHLClient::BMS_Unknown80_PreloadParticleEffects()
+void CHLClient::ReloadClientParticleDefinitions_UNKNOWNNAME()
 {
 	ParseParticleEffects( true, true );
 }
@@ -2674,14 +2677,8 @@ void CHLClient::DeleteNetworkedEntity( IClientNetworkable *pNetworkable )
 		return;
 
 	IClientUnknown *pUnknown = pNetworkable->GetIClientUnknown();
-	C_BaseEntity *pBaseEntity = pUnknown ? pUnknown->GetBaseEntity() : NULL;
-	if ( pBaseEntity )
-	{
-		// Retail Black Mesa routes this through CClientEntityList's deferred
-		// deletion queue. This SDK branch predates that queue, so preserve its
-		// existing immediate-release behavior.
-		pBaseEntity->Release();
-	}
+	if ( pUnknown )
+		cl_entitylist->DeleteEntity( pUnknown->GetBaseEntity() );
 }
 
 #ifndef NO_STEAM
