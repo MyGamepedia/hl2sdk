@@ -830,10 +830,9 @@ public:
 	// The engine wants to mark two client entities as touching.
 	virtual void MarkEntitiesAsTouching( IClientEntity *e1, IClientEntity *e2 ) = 0;
 
-	// Black Mesa VClient018 slot 80. The retail binaries are stripped, so the
-	// original method name is unknown. Its implementation calls
-	// ParseParticleEffects( true, true ).
-	virtual void BMS_Unknown80_PreloadParticleEffects() = 0;
+	// VClient018 slot 80. Reload the global particle manifest, load sheets and
+	// precache effects. LevelInitPreEntity handles the map-specific manifest.
+	virtual void ReloadClientParticleDefinitions_UNKNOWNNAME() = 0;
 
 	virtual void DeleteNetworkedEntity( IClientNetworkable *pNetworkable ) = 0;
 };
